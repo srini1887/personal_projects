@@ -23,5 +23,5 @@
       debug:
         msg: "User: {{ item.0 }}, and: {{ item.1 }}"
       with_together:
-        - "{{ slpha }}"
-        -
+        - "{{ alpha }}"
+        - "{{ numbers }}" 
