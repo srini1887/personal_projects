@@ -1,0 +1,27 @@
+#create users on Linux servers
+- name: Create users on Linux servers
+  hosts: all
+  become: yes
+  tasks:
+    - name: Create a user
+      user:
+        name: "{{ item.name }}"
+        state: absent
+        group: "{{ item.group }}"
+      with_items:
+        - { name: 'tharun', group: 'tharun' }
+
+    - name: add several users
+      user:
+        name: "{{ item.name }}"
+        state: absent
+        group: "{{ item.group }}"
+      with_items: 
+        - { name: 'Sahith', group: 'tharun' }
+    
+    - name: loop over set of collections variables
+      debug:
+        msg: "User: {{ item.0 }}, and: {{ item.1 }}"
+      with_together:
+        - "{{ slpha }}"
+        -
