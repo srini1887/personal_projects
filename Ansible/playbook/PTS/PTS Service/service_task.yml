@@ -1,0 +1,43 @@
+---
+- name: Display service operation
+  ansible.builtin.debug:
+    msg: >-
+      {{ action | upper }} - {{ service_item.service }} on {{ service_item.host }}
+
+- name: Start or stop service
+  ansible.builtin.systemd:
+    name: "{{ service_item.service }}.service"
+    state: "{{ 'started' if action == 'start' else 'stopped' }}"
+  delegate_to: "{{ service_item.host }}"
+  become: true
+  when: action in ['start', 'stop']
+
+- name: Verify service status
+  ansible.builtin.command:
+    argv:
+    - systemctl
+    - is-active
+    - "{{ service_item.service }}.service"
+  delegate_to: "{{ service_item.host }}"
+  become: true
+  register: service_status
+  changed_when: false
+  failed_when: false
+  retries: 6
+  delay: 10
+  until: >-
+    action == 'status' or (action == 'start' and service_status.stdout == 'active') or (action == 'stop' and service_status.stdout == 'inactive')
+
+- name: Fail if expected service state is not reached
+  ansible.builtin.assert:
+    that:
+    - >-
+      action == 'status' or (action == 'start' and service_status.stdout == 'active') or (action == 'stop' and service_status.stdout == 'inactive')
+    fail_msg: >-
+      FAILED: {{ service_item.service }} on {{ service_item.host }}. Actual state: {{ service_status.stdout }}
+  when: action != 'status'
+
+- name: Display service status
+  ansible.builtin.debug:
+    msg: >-
+      Host={{ service_item.host }} Service={{ service_item.service }} Status={{ service_status.stdout }}

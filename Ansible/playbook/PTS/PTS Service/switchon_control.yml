@@ -1,0 +1,88 @@
+---
+- name: PayTabs SwitchOn Service Management
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+
+    critical_services:
+
+    - host: sarptspdcapp01
+      service: cache-processor
+
+    - host: sarptspdcweb01
+      service: api
+
+    - host: sarptspdcapp03
+      service: api
+
+    - host: sarptspdcapp02
+      service: translator
+
+    - host: sarptspdcapp03
+      service: translator
+
+    - host: sarptspdcapp02
+      service: transaction-processor
+
+    - host: sarptspdcapp03
+      service: transaction-processor
+
+    - host: sarptspdcapp01
+      service: network-processor
+
+    - host: sarptspdcapp02
+      service: exception-processor
+
+    - host: sarptspdccom01
+      service: communicator-iraq
+
+    - host: sarptspdccom01
+      service: communicator-meps
+
+    remaining_services:
+
+    - host: sarptspdccom01
+      service: communicator-http
+
+    - host: sarptspdccom01
+      service: communicator-mercury
+
+    - host: sarptspdcapp01
+      service: communicator-http
+
+    - host: sarptspdcapp01
+      service: report
+
+    - host: sarptspdcweb01
+      service: atmc-ui
+
+    - host: sarptspdcweb01
+      service: switch-ui
+
+  tasks:
+
+  - name: Validate requested action
+    ansible.builtin.assert:
+      that:
+      - action is defined
+      - action in ['start', 'stop', 'status']
+      fail_msg: "Specify action=start, stop or status"
+
+  - name: Prepare service execution order
+    ansible.builtin.set_fact:
+      execution_list: >-
+        {{
+          (critical_services + remaining_services)
+          if action != 'stop'
+          else
+          (critical_services + remaining_services)
+          | reverse | list
+        }}
+
+  - name: Execute SwitchOn service operations
+    ansible.builtin.include_tasks: service_task.yml
+    loop: "{{ execution_list }}"
+    loop_control:
+      loop_var: service_item
+      label: "{{ service_item.host }} : {{ service_item.service }}"
